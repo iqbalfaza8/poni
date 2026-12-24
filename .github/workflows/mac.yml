@@ -1,0 +1,29 @@
+name: Rakit Mac
+on:
+  push:
+    branches: [main]
+    paths: ["Poni-Mac/**", "uji/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rakit:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji keaslian update
+        run: swiftc Poni-Mac/Sources/UpdateCheck.swift uji/main.swift -o /tmp/uji && /tmp/uji uji/poni.json uji/poni.json.sig
+      - name: Rakit
+        run: mkdir -p ~/Desktop && PONI_KELUAR="$PWD/hasil" bash Poni-Mac/pasang.sh || { cat ~/Desktop/poni-log.txt; exit 1; }
+      - name: Periksa hasil
+        run: |
+          ditto -x -k hasil/Poni-Mac.zip /tmp/cek
+          codesign --verify --deep --strict /tmp/cek/Poni.app
+          lipo -archs /tmp/cek/Poni.app/Contents/MacOS/Poni
+          plutil -lint /tmp/cek/Poni.app/Contents/Info.plist
+          /tmp/cek/Poni.app/Contents/MacOS/Poni & P=$!; sleep 8; kill -0 $P && echo "terbuka dan tetap jalan"; screencapture -x hasil/layar.png || true; kill $P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: hasil

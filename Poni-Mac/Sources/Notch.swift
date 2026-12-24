@@ -15,6 +15,9 @@ final class NotchPanel: NSPanel {
 struct RootView: View {
     @ObservedObject var model: AppModel
     @State private var dropping = false
+    @State private var pointer: CGPoint?
+    @State private var flash = Date.distantPast
+    @State private var opened = Date.distantPast
 
     var body: some View {
         let s = model.size
@@ -23,13 +26,24 @@ struct RootView: View {
             if model.mode == .open && model.data.scene {
                 SkyView(mood: model.mood, moving: !model.resting).transition(.opacity)
             }
+            if model.data.scene {
+                LightView(mode: model.mode, tint: model.mode == .open ? model.mood.right : RGB(model.data.accent), pointer: pointer, flash: flash, opened: opened, resting: model.resting)
+                    .padding(.horizontal, 11)
+            }
             content
+        }
+        .onContinuousHover { phase in
+            if case .active(let p) = phase { pointer = CGPoint(x: p.x - 11, y: p.y) } else { pointer = nil }
+        }
+        .onChange(of: model.mode) { m in
+            if m == .banner { flash = Date() }
+            if m == .open { opened = Date() }
         }
         .frame(width: s.width + 22, height: s.height)
         .clipShape(NotchShape())
         .contentShape(NotchShape())
         .shadow(color: .black.opacity(model.mode == .open ? 0.45 : 0), radius: 18, y: 6)
-        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: s)
+        .animation(.spring(response: 0.42, dampingFraction: 0.76), value: s)
         .onTapGesture { model.tapped() }
         .contextMenu {
             Button("Buka Poni") { model.open() }

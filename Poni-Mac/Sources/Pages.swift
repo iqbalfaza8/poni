@@ -798,7 +798,7 @@ struct SettingsPage: View {
     }
     private var right: some View {
         VStack(alignment: .leading, spacing: 0) {
-            toggle("Latar berwarna", \.scene)
+            toggle("Efek cahaya dan latar hidup", \.scene)
             toggle("Buka cukup dengan menyorot", \.hoverOpen)
             toggle("Kabari waktu salat", \.prayerAlert)
             toggle("Bunyi pengingat", \.sound)

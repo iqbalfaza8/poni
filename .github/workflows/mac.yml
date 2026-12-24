@@ -22,9 +22,20 @@ jobs:
           codesign --verify --deep --strict /tmp/cek/Poni.app
           lipo -archs /tmp/cek/Poni.app/Contents/MacOS/Poni
           plutil -lint /tmp/cek/Poni.app/Contents/Info.plist
-          open /tmp/cek/Poni.app; sleep 8; P=$(pgrep -x Poni); echo "terbuka dan tetap jalan"; screencapture -x hasil/layar.png || true
-          open "id.poni.notch://login"; for i in 1 2 3; do sleep 0.5; screencapture -x hasil/panel$i.png || true; done
-          sleep 3; screencapture -x hasil/panel4.png || true; top -l 3 -s 2 -pid $P -stats cpu,mem | tail -1; kill $P
+          set +e
+          /tmp/cek/Poni.app/Contents/MacOS/Poni > /tmp/keluar.txt 2>&1 & P=$!
+          sleep 8
+          if ! kill -0 $P 2>/dev/null; then
+            wait $P; echo "MATI kode $?"; head -c 3000 /tmp/keluar.txt; sleep 6
+            for f in ~/Library/Logs/DiagnosticReports/Poni*; do python3 -c "import sys,json; t=open(sys.argv[1]).read().split('\n',1)[1]; o=json.loads(t); print(o.get('exception'), o.get('termination'), o.get('asi')); th=o['threads'][o.get('faultingThread',0)]; print('\n'.join(str(f.get('symbol'))+' '+o['usedImages'][f['imageIndex']].get('name','') for f in th['frames'][:30]))" "$f"; done
+            exit 1
+          fi
+          echo "terbuka dan tetap jalan"; screencapture -x hasil/layar.png
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /tmp/cek/Poni.app
+          open "id.poni.notch://login"; for i in 1 2 3; do sleep 0.6; screencapture -x hasil/panel$i.png; done
+          sleep 3; screencapture -x hasil/panel4.png; ps -o %cpu,rss,comm -p $P
+          kill -0 $P || { echo "MATI setelah panel dibuka"; exit 1; }
+          kill $P; exit 0
       - name: Taruh hasil di cabang rakitan-mac
         run: |
           cd hasil

@@ -1,10 +1,12 @@
 # Poni
 
-Tempat rilis Poni untuk Windows, Mac, dan Samsung. Unduhan terbaru ada di halaman **Releases**.
+Notch untuk Windows, Mac, dan Samsung, dengan update otomatis.
 
-- `Poni.exe`: Windows 10 dan 11
-- `Poni-Mac.zip`: macOS 13 atau lebih baru, chip Apple maupun Intel
-- `Poni.apk`: Android 11 atau lebih baru, termasuk Samsung DeX
+| Perangkat | Cara memasang |
+|---|---|
+| Windows 10 dan 11 | Unduh [Poni-2.1.0.exe](https://github.com/iqbalfaza8/poni/raw/main/rilis/Poni-2.1.0.exe), taruh di folder tetap, lalu buka |
+| Mac (macOS 13 ke atas) | Jalankan di Terminal: `curl -fsSL https://raw.githubusercontent.com/iqbalfaza8/poni/main/pasang-mac.sh \| bash` |
+| Samsung dan Android 11 ke atas | Unduh [Poni-0.6.apk](https://github.com/iqbalfaza8/poni/raw/main/rilis/Poni-0.6.apk), lalu pasang |
 
-`poni.json` adalah daftar versi terbaru dan `poni.json.sig` tanda tangannya. Poni menolak update yang tanda tangannya tidak cocok.
+`rilis/daftar.json` berisi versi terbaru beserta tanda tangannya. Poni menolak update yang tanda tangannya tidak cocok.
 Font: Hanken Grotesk, lisensi SIL OFL 1.1.

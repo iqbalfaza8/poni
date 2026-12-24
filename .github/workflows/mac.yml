@@ -5,7 +5,7 @@ on:
     paths: ["Poni-Mac/**", "uji/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
 permissions:
-  contents: write   # hanya untuk menaruh hasil di rilis draf
+  contents: write   # hanya untuk menaruh hasil di cabang rakitan-mac
 jobs:
   rakit:
     runs-on: macos-15-intel   # mesin chip Apple sering penuh; hasilnya tetap untuk dua jenis chip
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Uji keaslian update
-        run: swiftc Poni-Mac/Sources/UpdateCheck.swift uji/main.swift -o /tmp/uji && /tmp/uji uji/poni.json uji/poni.json.sig
+        run: swiftc Poni-Mac/Sources/UpdateCheck.swift uji/main.swift -o /tmp/uji && /tmp/uji uji/daftar.json
       - name: Rakit
         run: mkdir -p ~/Desktop && PONI_KELUAR="$PWD/hasil" bash Poni-Mac/pasang.sh || { cat ~/Desktop/poni-log.txt; exit 1; }
       - name: Periksa hasil
@@ -23,9 +23,10 @@ jobs:
           lipo -archs /tmp/cek/Poni.app/Contents/MacOS/Poni
           plutil -lint /tmp/cek/Poni.app/Contents/Info.plist
           /tmp/cek/Poni.app/Contents/MacOS/Poni & P=$!; sleep 8; kill -0 $P && echo "terbuka dan tetap jalan"; screencapture -x hasil/layar.png || true; kill $P
-      - name: Taruh di rilis draf, belum terlihat publik
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Taruh hasil di cabang rakitan-mac
         run: |
-          gh release view rakitan-mac >/dev/null 2>&1 || gh release create rakitan-mac --draft --title "Rakitan Mac (belum ditandatangani)" --notes "Dipakai saat menyiapkan rilis."
-          gh release upload rakitan-mac hasil/* --clobber
+          cd hasil
+          git init -q -b rakitan-mac
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Rakitan Mac dari $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" rakitan-mac

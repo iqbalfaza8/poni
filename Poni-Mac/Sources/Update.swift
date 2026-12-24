@@ -25,9 +25,7 @@ final class UpdateState: ObservableObject {
         next = Date().addingTimeInterval(6 * 3600)
         if loud { status = "Memeriksa" }
         do {
-            let list = try await get(UpdateCheck.repo + "/releases/latest/download/poni.json")
-            let sig = String(decoding: try await get(UpdateCheck.repo + "/releases/latest/download/poni.json.sig"), as: UTF8.self)
-            guard let item = UpdateCheck.item(list, sig) else { status = "Update ditolak karena tidak asli"; return }
+            guard let item = UpdateCheck.item(try await get(UpdateCheck.repo + "/daftar.json")) else { status = "Update ditolak karena tidak asli"; return }
             // Tidak pernah mundur ke versi lama, walau daftarnya sah.
             if !UpdateCheck.newer(item.version, than: UpdateState.current) { status = loud ? "Sudah versi terbaru" : ""; return }
             status = "Mengunduh versi " + item.version

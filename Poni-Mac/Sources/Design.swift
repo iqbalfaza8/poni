@@ -216,6 +216,7 @@ struct Field: View {
     let submit: (String) -> Bool   // true = kosongkan isian
     var changed: ((String) -> Void)? = nil
     @State private var text = ""
+    @State private var shakes: CGFloat = 0
     var body: some View {
         TextField("", text: $text, prompt: Text(hint).foregroundColor(.mute))
             .textFieldStyle(.plain)
@@ -227,8 +228,10 @@ struct Field: View {
             .onChange(of: text) { v in changed?(v) }
             .onSubmit {
                 let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !t.isEmpty && submit(t) { text = "" }
+                if t.isEmpty { return }
+                if submit(t) { text = "" } else if changed == nil { withAnimation(.linear(duration: 0.42)) { shakes += 1 } }     // tidak terbaca: bergetar
             }
+            .modifier(ShakeEffect(turns: shakes))
     }
 }
 

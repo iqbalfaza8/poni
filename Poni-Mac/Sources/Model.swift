@@ -62,6 +62,7 @@ final class AppModel: ObservableObject {
     @Published var randomAnim = "kucing"
     @Published var resting = false            // komputer ditinggal: animasi berhenti
     @Published var awake = false
+    @Published var won = Date.distantPast      // sesi fokus selesai atau target air tercapai
 
     // Timer fokus
     @Published var fRunning = false
@@ -393,6 +394,7 @@ final class AppModel: ObservableObject {
         let rest = fBreak, custom = fCustom
         if !rest && !custom { data.sessions[Fmt.key(now), default: 0] += 1 }
         resetFocus(!rest && !custom)
+        if !rest && data.scene { won = Date() }
         say(rest ? "timer" : "tugas", rest ? "Istirahat selesai, siap fokus lagi?" : "Waktu habis. Saatnya istirahat sebentar", 10)
         ding()
     }
@@ -402,7 +404,11 @@ final class AppModel: ObservableObject {
     var waterToday: Int { data.water[Fmt.key(now)] ?? 0 }
     var sessionsToday: Int { data.sessions[Fmt.key(now)] ?? 0 }
     var openTasks: Int { data.tasks.filter { !$0.done }.count }
-    func addWater(_ ml: Int) { data.water[Fmt.key(Date())] = max(0, waterToday + ml) }
+    func addWater(_ ml: Int) {
+        let old = waterToday
+        data.water[Fmt.key(Date())] = max(0, old + ml)
+        if old < data.waterGoal && waterToday >= data.waterGoal && data.scene { won = Date() }
+    }
     func addTask(_ s: String, day: Date? = nil) { let t = Parse.task(s, day: day, now: Date()); withAnimation(.spring(response: 0.35)) { data.tasks.insert(t, at: 0) } }
 
     private func grabClipboard() {

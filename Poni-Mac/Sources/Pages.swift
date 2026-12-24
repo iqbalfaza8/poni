@@ -211,21 +211,25 @@ struct FocusPage: View {
 struct TaskRow: View {
     @ObservedObject var model: AppModel
     let item: TodoItem
+    /// Tampilan centang mendahului datanya, supaya sempat tergambar sebelum daftarnya disusun ulang.
+    @State private var early: Bool?
     var body: some View {
+        let on = early ?? item.done
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button(action: toggle) {
                     ZStack {
-                        Circle().fill(item.done ? Color.cardHi : .clear)
-                        Circle().stroke(Color.white.opacity(item.done ? 0 : 0.56), lineWidth: 1.4)
-                        if item.done { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundColor(.mute).transition(.scale) }
+                        Circle().stroke(Color.white.opacity(on ? 0 : 0.56), lineWidth: 1.4)
+                        Circle().fill(early == true ? model.accent.opacity(0.55) : Color.cardHi).scaleEffect(on ? 1 : 0.01).opacity(on ? 1 : 0)
+                        CheckMark().trim(from: 0, to: on ? 1 : 0).stroke(Color.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).animation(.easeOut(duration: 0.24).delay(on ? 0.1 : 0), value: on)
                     }
                     .frame(width: 17, height: 17)
                     .padding(4)
                 }
                 .buttonStyle(SoftButton(radius: 99))
                 .accessibilityLabel((item.done ? "Batal selesai: " : "Selesai: ") + item.text)
-                Text(item.text).txt(13.5, 400, item.done ? .mute : .ink).help(item.text)
+                Text(item.text).txt(13.5, 400, on ? .mute : .ink).help(item.text)
+                    .overlay(Rectangle().fill(Color.mute).frame(height: 1).scaleEffect(x: on ? 1 : 0, anchor: .leading).offset(y: 1))
                 Spacer(minLength: 8)
                 Text(Fmt.due(item)).txt(12, late ? 600 : 400, late ? model.accent : .mute).fixedSize()
                 SymbolButton(symbol: "xmark", label: "Hapus: " + item.text, size: 9) { withAnimation { model.data.tasks.removeAll { $0.id == item.id } } }
@@ -240,8 +244,14 @@ struct TaskRow: View {
         return item.timed ? d < model.now : d < Calendar.current.startOfDay(for: model.now)
     }
     private func toggle() {
-        guard let i = model.data.tasks.firstIndex(where: { $0.id == item.id }) else { return }
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { model.data.tasks[i].done.toggle() }
+        if early != nil { return }
+        let to = !item.done
+        withAnimation(.easeOut(duration: 0.3)) { early = to }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 440_000_000)
+            if let i = model.data.tasks.firstIndex(where: { $0.id == item.id }) { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { model.data.tasks[i].done = to } }
+            early = nil
+        }
     }
 }
 
@@ -321,7 +331,7 @@ struct WaterPage: View {
         HStack(spacing: 34) {
             TankView(level: min(1, Double(v) / Double(goal))).frame(width: 124).padding(.vertical, 4)
             VStack(alignment: .leading, spacing: 0) {
-                BigNumber(text: Fmt.litre(v), size: 46).padding(.top, -6).rise(0)
+                CountNumber(target: Double(v), size: 46) { Fmt.litre(Int(($0 / 10).rounded()) * 10) }.padding(.top, -6).rise(0)
                 Text(status(v, goal)).txt(13.5, 400, .mute).rise(1)
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
@@ -414,6 +424,7 @@ struct ShelfItem: View {
             .onTapGesture { if ok { NSWorkspace.shared.open(URL(fileURLWithPath: path)) } }
             .onDrag { NSItemProvider(object: URL(fileURLWithPath: path) as NSURL) }
             .help(ok ? path : "File sudah dipindah atau dihapus")
+            .lift()
             SymbolButton(symbol: "xmark", label: "Keluarkan dari rak: " + name, size: 8) { withAnimation { model.data.shelf.removeAll { $0 == path } } }
         }
     }
@@ -467,7 +478,7 @@ struct MoneyPage: View {
         HStack(alignment: .top, spacing: 36) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Keluar di " + Fmt.date(model.now, "MMMM")).txt(13, 400, .mute)
-                BigNumber(text: total, size: total.count > 13 ? 24 : 32)
+                CountNumber(target: Double(out), size: total.count > 13 ? 24 : 32) { Fmt.rp(Int($0.rounded())) }
                 Spacer(minLength: 0)
                 pair("Masuk", Fmt.rp(income))
                 Hair()
@@ -599,7 +610,7 @@ struct WeatherPage: View {
                     }
                 }
             }
-        } else {
+        } else if !model.weatherError { SkeletonView() } else {
             VStack(spacing: 14) {
                 Text(model.weatherError ? "Cuaca belum bisa dimuat. Periksa koneksi internet." : "Memuat cuaca").font(Fonts.font(13)).foregroundColor(.mute)
                 if model.weatherError { Button(action: { model.loadWeather(force: true) }) { Text("Coba lagi").txt(13).padding(.horizontal, 14).frame(height: 32) }.buttonStyle(SoftButton(fill: .card)) }
@@ -674,6 +685,7 @@ struct ControlPage: View {
             VStack(spacing: 5) { Icon(name: icon, size: 22, color: c); Text(label).txt(11.5, 400, c) }.frame(maxWidth: .infinity).frame(height: 66)
         }
         .buttonStyle(SoftButton(fill: on ? .ink : .card, radius: 12))
+        .lift()
     }
 }
 

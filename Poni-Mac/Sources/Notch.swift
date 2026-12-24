@@ -54,6 +54,7 @@ struct RootView: View {
         .onDrop(of: [UTType.fileURL], isTargeted: $dropping) { providers in accept(providers) }
         .onChange(of: dropping) { on in if on && model.page != "shelf" || on && model.mode != .open { model.open("shelf") } }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay(PartyView(start: model.won, origin: CGPoint(x: 400, y: model.mode == .open ? s.height * 0.55 : max(40, s.height)), width: Double(s.width), accent: model.accent))
         .environment(\.colorScheme, .dark)
     }
 

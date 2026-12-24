@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   rakit:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # mesin chip Apple sering penuh; hasilnya tetap untuk dua jenis chip
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

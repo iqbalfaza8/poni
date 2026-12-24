@@ -22,8 +22,6 @@ jobs:
           codesign --verify --deep --strict /tmp/cek/Poni.app
           lipo -archs /tmp/cek/Poni.app/Contents/MacOS/Poni
           plutil -lint /tmp/cek/Poni.app/Contents/Info.plist
-          mkdir -p /tmp/lama && ditto -x -k rilis/Poni-Mac-1.4.zip /tmp/lama
-          echo "Pembanding, Poni 1.4 di mesin yang sama:"; bash uji/buka.sh /tmp/lama/Poni.app /tmp/lama/foto || true
       - name: Taruh hasil di cabang rakitan-mac
         run: |
           cd hasil

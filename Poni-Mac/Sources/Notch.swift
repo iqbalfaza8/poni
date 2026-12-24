@@ -340,6 +340,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         makeMenu()
         watch()
         HotKey.install()
+        // Memastikan macOS tahu Poni yang ini penerima alamat id.poni.notch://, jalan pulang dari halaman login Google.
+        LSRegisterURL(Bundle.main.bundleURL as CFURL, true)
         model.start()
     }
     func applicationWillTerminate(_ notification: Notification) { model.saveNow() }

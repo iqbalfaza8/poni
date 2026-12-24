@@ -1,10 +1,12 @@
 #!/bin/bash
-# buka.sh <Poni.app> <folder hasil>: membuka Poni dan panelnya, memotret layar, lalu melaporkan apakah tetap jalan
-A="$1"; H="$2"; mkdir -p "$H"
-"$A/Contents/MacOS/Poni" > /tmp/keluar.txt 2>&1 & P=$!
-hidup() { kill -0 $P 2>/dev/null && return; wait $P; echo "MATI kode $? saat $1"; head -c 600 /tmp/keluar.txt; exit 1; }
-sleep 8; hidup "baru dibuka"; screencapture -x "$H/layar.png"
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$A"
-open "id.poni.notch://login"; for i in 1 2 3; do sleep 0.6; screencapture -x "$H/panel$i.png"; done
-sleep 3; hidup "panel terbuka"; screencapture -x "$H/panel4.png"; sleep 20; hidup "panel terbuka 25 detik"
+# buka.sh <Poni.app> <folder hasil>: memasang Poni seperti di Mac pengguna, membuka panelnya lewat alamat login, memotret, lalu melaporkan
+H="$2"; A="$HOME/Applications/Poni.app"; mkdir -p "$H" "$HOME/Applications"; rm -rf "$A"; cp -R "$1" "$A"
+open "$A"; sleep 7
+P=$(pgrep -x Poni) || { echo "MATI saat baru dibuka"; exit 1; }
+hidup() { kill -0 $P 2>/dev/null || { echo "MATI saat $1"; exit 1; }; }
+screencapture -x "$H/layar.png"
+open "id.poni.notch://login?error=access_denied&error_description=Uji+alamat+login" || { echo "GAGAL alamat login tidak dikenali"; exit 1; }
+for i in 1 2 3; do sleep 0.5; screencapture -x "$H/panel$i.png"; done
+sleep 3; hidup "panel terbuka"; screencapture -x "$H/panel4.png"; sleep 15; hidup "panel terbuka 20 detik"
+[ "$(pgrep -x Poni | wc -l | tr -d ' ')" = 1 ] || { echo "GAGAL ada dua Poni"; exit 1; }
 ps -o %cpu,rss,comm -p $P; echo "JALAN TERUS"; kill $P; exit 0

@@ -22,20 +22,8 @@ jobs:
           codesign --verify --deep --strict /tmp/cek/Poni.app
           lipo -archs /tmp/cek/Poni.app/Contents/MacOS/Poni
           plutil -lint /tmp/cek/Poni.app/Contents/Info.plist
-          set +e
-          /tmp/cek/Poni.app/Contents/MacOS/Poni > /tmp/keluar.txt 2>&1 & P=$!
-          sleep 8
-          if ! kill -0 $P 2>/dev/null; then
-            wait $P; echo "MATI kode $?"; head -c 3000 /tmp/keluar.txt; sleep 6
-            for f in ~/Library/Logs/DiagnosticReports/Poni*; do python3 -c "import sys,json; t=open(sys.argv[1]).read().split('\n',1)[1]; o=json.loads(t); print(o.get('exception'), o.get('termination'), o.get('asi')); th=o['threads'][o.get('faultingThread',0)]; print('\n'.join(str(f.get('symbol'))+' '+o['usedImages'][f['imageIndex']].get('name','') for f in th['frames'][:30]))" "$f"; done
-            exit 1
-          fi
-          echo "terbuka dan tetap jalan"; screencapture -x hasil/layar.png
-          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /tmp/cek/Poni.app
-          open "id.poni.notch://login"; for i in 1 2 3; do sleep 0.6; screencapture -x hasil/panel$i.png; done
-          sleep 3; screencapture -x hasil/panel4.png; ps -o %cpu,rss,comm -p $P
-          kill -0 $P || { echo "MATI setelah panel dibuka"; exit 1; }
-          kill $P; exit 0
+          mkdir -p /tmp/lama && ditto -x -k rilis/Poni-Mac-1.4.zip /tmp/lama
+          echo "Pembanding, Poni 1.4 di mesin yang sama:"; bash uji/buka.sh /tmp/lama/Poni.app /tmp/lama/foto || true
       - name: Taruh hasil di cabang rakitan-mac
         run: |
           cd hasil
@@ -43,3 +31,24 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Rakitan Mac dari $GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" rakitan-mac
+  # Mesin chip Apple punya grafis yang bekerja, jadi aplikasinya bisa benar-benar dibuka di sini.
+  uji:
+    needs: rakit
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buka Poni dan panelnya
+        run: |
+          git fetch -q --depth 1 origin rakitan-mac
+          git show FETCH_HEAD:Poni-Mac.zip > /tmp/Poni.zip
+          mkdir -p /tmp/cek && ditto -x -k /tmp/Poni.zip /tmp/cek
+          bash uji/buka.sh /tmp/cek/Poni.app "$PWD/foto"
+      - name: Taruh foto di cabang foto-mac
+        if: always()
+        run: |
+          mkdir -p foto && cd foto
+          git init -q -b foto-mac
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q --allow-empty -m "Foto dari $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" foto-mac

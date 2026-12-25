@@ -4,19 +4,30 @@ import SwiftUI
 struct Colorful {
     let g: GraphicsContext
     private let INK = Color.ink, WHITE = Color.white, BLACK = Color.black
-    private let ORANGE = Color(hex: "FF9A4D"), YELLOW = Color(hex: "FFD978"), PINK = Color(hex: "FF8296")
-    private static let ceria = [Color(hex: "FFA552"), Color(hex: "6FC3FF"), Color(hex: "FF86B0"), Color(hex: "8BE38B"), Color(hex: "C79BFF"), Color(hex: "FFD95E"), Color(hex: "5FE0D0"), Color(hex: "FF7A6B")]
+    private let ORANGE = Color(hex: "D99A6A"), YELLOW = Color(hex: "F0CF92"), PINK = Color(hex: "E3A3AE")
+    /// Tiga warna serasi untuk tiap animasi.
+    private static let palettes: [String: [UInt32]] = ["kucing": [0xF1D9B5, 0xA9B8CC, 0xD9A878], "ikan": [0xE89B7E, 0xF3DEC0, 0x7FB5B5], "pong": [0xE8E2D6, 0x8FA8D8, 0xC9A0C8], "ombak": [0x6E8FD6, 0xA99BE0, 0x8CCBD9], "meteor": [0x8E9BE0, 0xB9A3E3, 0xF2DDB0], "orbit": [0xE9C48A, 0x8FB0DC, 0xD99A86], "kunang": [0xF0D58C, 0xA8CFA0, 0xE6A9B4], "detak": [0xE58A96, 0xF0B9A6, 0xB79BD6]]
+    private let pal: [UInt32]
     /// Nomor babak, dan redup di pergantiannya.
     private let V: Double, E: Double
 
-    init(_ g: GraphicsContext, _ t: Double) {
+    init(_ g: GraphicsContext, _ kind: String, _ t: Double) {
         self.g = g
+        pal = Self.palettes[kind] ?? [0xFFFFFF, 0xFFFFFF, 0xFFFFFF]
         V = (t / 10).rounded(.down)
         let c = t - V * 10
         E = Swift.min(1, Swift.min(c, 10 - c) * 2.5)
     }
-    private func hue(_ v: Double) -> Color { Color(hue: v - v.rounded(.down), saturation: 0.58, brightness: 1) }
-    private func pick(_ n: Double) -> Color { Self.ceria[Int(mod(n, 8))] }
+    private func hue(_ v: Double) -> Color {
+        let x = mod(v, 1) * 3, i = Int(x) % 3, f = x - x.rounded(.down)
+        let a = pal[i], b = pal[(i + 1) % 3]
+        func part(_ s: UInt32) -> Double {
+            let p = Double((a >> s) & 255), q = Double((b >> s) & 255)
+            return (p + (q - p) * f) / 255
+        }
+        return Color(red: part(16), green: part(8), blue: part(0))
+    }
+    private func pick(_ n: Double) -> Color { hue(mod(n, 3) / 3 + 0.0001) }
     private func sn(_ v: Double) -> Double { Foundation.sin(v) }
     private func cs(_ v: Double) -> Double { Foundation.cos(v) }
     private func ab(_ v: Double) -> Double { Swift.abs(v) }
@@ -126,7 +137,7 @@ struct Colorful {
         poly(pick(n), 1, hx + 4.1, hy - 1, hx + 3.7, hy - 6, hx + 0.4, hy - 3.3)
         poly(PINK, 0.9, hx - 3.4, hy - 2.4, hx - 3.2, hy - 4.6, hx - 1.5, hy - 3.2)
         poly(PINK, 0.9, hx + 3.4, hy - 2.4, hx + 3.2, hy - 4.6, hx + 1.5, hy - 3.2)
-        line(hx - 2.6, hy + 4, hx + 2.6, hy + 4, pick(n + 3), 1, 1.4)
+        line(hx - 2.6, hy + 4, hx + 2.6, hy + 4, pick(n + 1), 1, 1.4)
         let nap = sit > 0.5 && mode > 1.5 ? 1.0 : 0.0
         let shut = nap > 0.5 || mod(c, 2.3) < 0.16 ? 0.2 : 0.95
         oval(hx + d * 0.6 - 1.5, hy - 0.2, 0.8, shut, BLACK, 1)
@@ -169,7 +180,7 @@ struct Colorful {
             let foot = i < 3 ? 4 + i * 5.0 : w - 4 - (i - 3) * 5
             for k_ in 0..<4 {
                 let k = Double(k_)
-                line(foot + sn(t * 1.4 + i + k * 0.7) * k * 0.7, 24 - k * (2 + rnd(i) * 1.4), foot + sn(t * 1.4 + i + (k + 1) * 0.7) * (k + 1) * 0.7, 24 - (k + 1) * (2 + rnd(i) * 1.4), hue(0.33 + i * 0.03), 0.6, 1.6)
+                line(foot + sn(t * 1.4 + i + k * 0.7) * k * 0.7, 24 - k * (2 + rnd(i) * 1.4), foot + sn(t * 1.4 + i + (k + 1) * 0.7) * (k + 1) * 0.7, 24 - (k + 1) * (2 + rnd(i) * 1.4), pick(2), 0.4 + i * 0.05, 1.6)
             }
         }
         for i_ in 0..<6 {
@@ -370,8 +381,8 @@ struct Colorful {
                     let low = 15 + sn(u * 6 + t * 0.7) * 3.5 + sn(u * 13 - t) * 1.6
                     let high = 7 + 4 * sn(u * 4 - t * 0.5) + rnd(i) * 2
                     let x = 3 + u * (w - 6)
-                    line(x, low, x, low - high * 0.5, hue(0.36 + 0.16 * sn(u * 3 + t * 0.4)), 0.75 * E, w / 34)
-                    line(x, low - high * 0.5, x, low - high, hue(0.72 + 0.12 * sn(u * 3 + t * 0.4)), 0.42 * E, w / 34)
+                    line(x, low, x, low - high * 0.5, hue(0.16 + 0.14 * sn(u * 3 + t * 0.4)), 0.75 * E, w / 34)
+                    line(x, low - high * 0.5, x, low - high, hue(0.36 + 0.07 * sn(u * 3 + t * 0.4)), 0.42 * E, w / 34)
                 }
             }
         }
@@ -474,7 +485,7 @@ struct Colorful {
                     let i = Double(i_)
                     let x = 4 + i / 10 * (w - 8)
                     let h = 3.4 + rnd(i) * 3.4
-                    line(x, 24, x + sn(t * 1.3 + i) * 1.3, 24 - h, hue(0.34 + rnd(i) * 0.08), 0.75 * E, 1.2)
+                    line(x, 24, x + sn(t * 1.3 + i) * 1.3, 24 - h, pick(1), 0.75 * E, 1.2)
                     if mod(i, 2) > 0.5 {
                         oval(x + sn(t * 1.3 + i) * 1.3, 24 - h, 1.7, 1.7, pick(i), E)
                         oval(x + sn(t * 1.3 + i) * 1.3, 24 - h, 0.7, 0.7, YELLOW, E)

@@ -188,7 +188,7 @@ struct AnimView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: paused)) { tl in
             let t = max(0, tl.date.timeIntervalSince(start)) + 0.6
             let k = kind
-            Canvas { g, size in Colorful(g, t).draw(k, Double(size.width), t) }
+            Canvas { g, size in Colorful(g, k, t).draw(k, Double(size.width), t) }
         }
         .frame(width: width, height: 24)
         .clipped()

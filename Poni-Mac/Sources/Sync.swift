@@ -28,6 +28,8 @@ final class SyncState: ObservableObject {
     private var turn = 0                               // naik saat akun diganti, supaya jawaban lama diabaikan
     private var asked = Date.distantPast
     private var soon: Task<Void, Never>?
+    private lazy var live = Live { [weak self] in self?.now() }
+    private var topicOf = "", topic = ""
     private static var file: URL { Disk.folder.appendingPathComponent("sinkron.json") }
 
     private init() {
@@ -118,6 +120,7 @@ final class SyncState: ObservableObject {
         let a = access
         turn += 1
         soon?.cancel()
+        live.tick("")
         access = ""
         on = false
         needsLogin = true
@@ -135,12 +138,15 @@ final class SyncState: ObservableObject {
     func touch() {
         if !on || applying { return }
         record()
-        if saved.dirty { later(0.4) }
+        if saved.dirty { later(0.08) }
     }
-    /// Dipanggil tiap detik. Bertanya tiap 3 detik supaya perubahan dari perangkat lain cepat tampil; lebih jarang bila Mac lama ditinggal atau ada gangguan.
+    /// Dipanggil tiap detik. Perubahan dikabarkan lewat sambungan langsung; tanpa itu, bertanya tiap 3 detik.
     func poll(away: Double) {
-        if needsLogin || busy { return }
-        let gap: Double = !problem.isEmpty ? 15 : (away > 900 ? 30 : 2.5)
+        if needsLogin { live.tick(""); return }
+        if saved.user != topicOf { topicOf = saved.user; topic = "poni-" + SyncNet.challenge("poni-siaran:" + saved.user) }
+        live.tick(topic)
+        if busy { return }
+        let gap: Double = !problem.isEmpty ? 15 : (live.on ? 20 : (away > 900 ? 30 : 2.5))
         if Date().timeIntervalSince(asked) > gap { now() }
     }
 
@@ -172,7 +178,7 @@ final class SyncState: ObservableObject {
             let at = Date().timeIntervalSince1970
             if at - self.saved.done > 60 { self.saved.done = at; self.save() }
             self.done = Date()
-            if self.again || self.saved.dirty { self.again = false; self.later(0.5) }
+            if self.again || self.saved.dirty { self.again = false; self.later(0.08) }
         }
     }
     private func renew(_ t: Int) async throws {
@@ -198,6 +204,10 @@ final class SyncState: ObservableObject {
         }
     }
     private func run(_ t: Int) async throws {
+        // Biasanya versi server sudah diketahui, jadi langsung disimpan.
+        if saved.dirty && saved.rev > 0 {
+            if try await push(t, saved.rev) || t != turn { return }
+        }
         for _ in 0..<6 {
             let at = saved.rev
             let got = try await signed(t) { try await SyncNet.fetch($0, at) }
@@ -215,17 +225,19 @@ final class SyncState: ObservableObject {
             }
             save()
             if !saved.dirty { return }
-            let sent = saved.doc
-            let n = try await signed(t) { try await SyncNet.store($0, sent, got.rev) }
-            if t != turn { return }
-            if n > 0 {
-                saved.rev = n
-                saved.dirty = saved.doc != sent
-                save()
-                return
-            }
+            if try await push(t, got.rev) || t != turn { return }
             // Perangkat lain lebih dulu menyimpan: ambil, gabung, coba lagi.
         }
+    }
+    private func push(_ t: Int, _ at: Int64) async throws -> Bool {
+        let sent = saved.doc
+        let n = try await signed(t) { try await SyncNet.store($0, sent, at) }
+        if t != turn || n <= 0 { return false }
+        saved.rev = n
+        saved.dirty = saved.doc != sent
+        save()
+        live.tell()
+        return true
     }
 }
 

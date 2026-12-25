@@ -36,6 +36,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Sambungan langsung ke Supabase
+        run: |
+          swiftc -swift-version 5 Poni-Mac/Sources/Live.swift Poni-Mac/Sources/SyncConfig.swift uji/siaran/main.swift -o /tmp/siaran
+          /tmp/siaran
       - name: Buka Poni dan panelnya
         run: |
           git fetch -q --depth 1 origin rakitan-mac

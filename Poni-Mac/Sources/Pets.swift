@@ -12,7 +12,7 @@ enum Idle {
     static let rests = [Option("mata", "Mata"), Option("garis", "Garis tipis"), Option("tetap", "Tetap")]
 }
 
-enum Mood: Int, CaseIterable { case santai, senang, kaget, ngantuk, cinta, genit, curiga, ngambek, sedih, takjub, pusing, intip }
+enum EyeMood: Int, CaseIterable { case santai, senang, kaget, ngantuk, cinta, genit, curiga, ngambek, sedih, takjub, pusing, intip }
 
 /// Semua angka yang bergerak halus. Sudut dalam radian, kelopak 0 sampai 1.
 struct EyePose {
@@ -22,7 +22,7 @@ struct EyePose {
 }
 struct EyeFrame {
     var pose = EyePose()
-    var mood = Mood.santai
+    var mood = EyeMood.santai
     var shape = 0          // 0 mata, 1 hati, 2 bintang, 3 pusaran
     var grow = 1.0
     var clock = 0.0
@@ -32,20 +32,20 @@ private func ease(_ v: Double) -> Double { let x = max(0, min(1, v)); return x *
 
 /// Memilih ekspresi dan menghitung posisi mata tiap bingkai.
 final class EyeBrain {
-    private static let length: [Mood: Double] = [.senang: 2.6, .kaget: 1.8, .ngantuk: 6, .cinta: 3.2, .genit: 2.2, .curiga: 3.6, .ngambek: 2.6, .sedih: 3.6, .takjub: 2.6, .pusing: 2.8, .intip: 3.6]
+    private static let length: [EyeMood: Double] = [.senang: 2.6, .kaget: 1.8, .ngantuk: 6, .cinta: 3.2, .genit: 2.2, .curiga: 3.6, .ngambek: 2.6, .sedih: 3.6, .takjub: 2.6, .pusing: 2.8, .intip: 3.6]
     private var f = EyeFrame()
-    private var bag: [Mood] = []
+    private var bag: [EyeMood] = []
     private var began = 0.0, last = 0.0, next = 0.0, blinkAt = 0.0
 
-    private func pick() -> Mood {
+    private func pick() -> EyeMood {
         // Larut malam lebih sering mengantuk.
         let h = Calendar.current.component(.hour, from: Date())
         if (h >= 22 || h < 5) && Double.random(in: 0...1) < 0.45 { return .ngantuk }
-        if bag.isEmpty { bag = Mood.allCases.filter { $0 != .santai }.shuffled() }
+        if bag.isEmpty { bag = EyeMood.allCases.filter { $0 != .santai }.shuffled() }
         return bag.removeLast()
     }
     /// Sasaran tiap ekspresi, t detik sejak dimulai.
-    private static func aim(_ m: Mood, _ t: Double, _ gx: Double, _ gy: Double) -> (EyePose, Int) {
+    private static func aim(_ m: EyeMood, _ t: Double, _ gx: Double, _ gy: Double) -> (EyePose, Int) {
         var g = EyePose()
         var shape = 0
         switch m {

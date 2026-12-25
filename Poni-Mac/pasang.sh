@@ -58,8 +58,8 @@ cat >"$B/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>Poni</string>
   <key>CFBundleIconFile</key><string>Poni</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.6</string>
-  <key>CFBundleVersion</key><string>7</string>
+  <key>CFBundleShortVersionString</key><string>1.7</string>
+  <key>CFBundleVersion</key><string>8</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

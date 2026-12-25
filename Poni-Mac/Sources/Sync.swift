@@ -135,10 +135,14 @@ final class SyncState: ObservableObject {
     func touch() {
         if !on || applying { return }
         record()
-        if saved.dirty { later(2) }
+        if saved.dirty { later(0.4) }
     }
-    /// Dipanggil tiap detik; bertanya ke server paling sering tiap 30 detik.
-    func poll() { if !needsLogin && !busy && Date().timeIntervalSince(asked) > (problem.isEmpty ? 30 : 90) { now() } }
+    /// Dipanggil tiap detik. Bertanya tiap 3 detik supaya perubahan dari perangkat lain cepat tampil; lebih jarang bila Mac lama ditinggal atau ada gangguan.
+    func poll(away: Double) {
+        if needsLogin || busy { return }
+        let gap: Double = !problem.isEmpty ? 15 : (away > 900 ? 30 : 2.5)
+        if Date().timeIntervalSince(asked) > gap { now() }
+    }
 
     private func later(_ seconds: Double) {
         soon?.cancel()
@@ -164,9 +168,10 @@ final class SyncState: ObservableObject {
             self.busy = false
             self.problem = self.needsLogin ? "" : bad
             if !bad.isEmpty { self.again = false; return }
+            // Ditulis ke disk paling sering semenit sekali; data yang berubah sudah disimpan di run().
+            let at = Date().timeIntervalSince1970
+            if at - self.saved.done > 60 { self.saved.done = at; self.save() }
             self.done = Date()
-            self.saved.done = Date().timeIntervalSince1970
-            self.save()
             if self.again || self.saved.dirty { self.again = false; self.later(0.5) }
         }
     }
@@ -198,6 +203,7 @@ final class SyncState: ObservableObject {
             let got = try await signed(t) { try await SyncNet.fetch($0, at) }
             if t != turn { return }
             if got.rev == 0 && saved.rev != 0 { saved.dirty = true }     // server dikosongkan: isi lagi dari sini
+            if got.rev == saved.rev && got.doc == nil && !saved.dirty { return }     // tidak ada yang baru
             saved.rev = got.rev
             if let d = got.doc {
                 record()                                                  // jangan lewatkan ketikan yang terjadi selama menunggu jaringan

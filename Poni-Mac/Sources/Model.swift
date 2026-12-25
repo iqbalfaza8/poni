@@ -296,7 +296,7 @@ final class AppModel: ObservableObject {
         now = Date()
         tickFocus()
         checkDue()
-        SyncState.shared.poll()
+        SyncState.shared.poll(away: Away.seconds)
         UpdateState.shared.poll(open: mode == .open, away: Away.seconds)
         grabClipboard()
         let away = Away.seconds > 120

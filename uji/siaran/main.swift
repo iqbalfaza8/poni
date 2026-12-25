@@ -5,7 +5,7 @@ MainActor.assumeIsolated {
     var kabarA = 0, kabarB = 0
     let a = Live { kabarA += 1 }, b = Live { kabarB += 1 }
     let topik = "poni-uji-" + UUID().uuidString
-    func tunggu(_ detik: Double, _ beres: () -> Bool) -> Bool {
+    @MainActor func tunggu(_ detik: Double, _ beres: @MainActor () -> Bool) -> Bool {
         let batas = Date().addingTimeInterval(detik)
         while !beres() && Date() < batas { a.tick(topik); b.tick(topik); RunLoop.main.run(until: Date().addingTimeInterval(0.005)) }
         return beres()

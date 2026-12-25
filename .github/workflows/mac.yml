@@ -41,6 +41,7 @@ jobs:
           swiftc -swift-version 5 Poni-Mac/Sources/Live.swift Poni-Mac/Sources/SyncConfig.swift uji/siaran/main.swift -o /tmp/siaran
           /tmp/siaran
       - name: Buka Poni dan panelnya
+        if: always()
         run: |
           git fetch -q --depth 1 origin rakitan-mac
           git show FETCH_HEAD:Poni-Mac.zip > /tmp/Poni.zip

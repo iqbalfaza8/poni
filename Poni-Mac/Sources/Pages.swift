@@ -972,6 +972,7 @@ struct SyncPage: View {
             }
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func button(_ title: String, _ fill: Color, _ color: Color, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { Text(title).txt(13, 600, color).padding(.horizontal, 16).frame(height: 36) }.buttonStyle(SoftButton(fill: fill))

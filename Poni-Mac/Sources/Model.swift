@@ -92,6 +92,7 @@ final class AppModel: ObservableObject {
     private var bag = Set<AnyCancellable>()
     private var clipCount = NSPasteboard.general.changeCount
     private var animAt = Date.distantPast
+    private var animBag: [String] = []
     private var activity: NSObjectProtocol?
     private let bell = NSSound(named: "Glass")
 
@@ -311,10 +312,12 @@ final class AppModel: ObservableObject {
         // Bertanya ke pemutar musik cukup sesekali; perubahan lagu dikabarkan sendiri oleh aplikasinya.
         if Int(now.timeIntervalSince1970) % 5 == 0 && (media.has || mode == .open) { media.refresh() }
         if mode == .open || data.slotL == "cuaca" || data.slotC == "cuaca" || data.slotR == "cuaca" { loadWeather() }
-        if data.rest == "animasi" && data.anim == "acak" && now.timeIntervalSince(animAt) > 25 {
+        if data.rest == "animasi" && data.anim == "acak" && now.timeIntervalSince(animAt) > 18 {
             animAt = now
-            let pool = Idle.anims.map { $0.id }.filter { $0 != "acak" && $0 != randomAnim } + (randomAnim == "mata" ? [] : ["mata", "mata"])
-            randomAnim = pool.randomElement() ?? "kucing"
+            // Seperti kartu yang dikocok: semua animasi kebagian tampil sebelum ada yang berulang. Mata muncul lebih sering.
+            if animBag.isEmpty { animBag = (Idle.anims.map { $0.id }.filter { $0 != "acak" } + ["mata", "mata", "mata", "mata"]).shuffled() }
+            if animBag.last == randomAnim && animBag.count > 1 { animBag.swapAt(0, animBag.count - 1) }
+            randomAnim = animBag.popLast() ?? "mata"
         }
         evaluate()
     }

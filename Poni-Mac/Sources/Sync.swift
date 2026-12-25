@@ -309,7 +309,7 @@ extension AppModel {
             if p.count == 4, let lat = Double(p[0]), let lon = Double(p[1]), let tz = Double(p[2]) { moved = City(name: p[3], lat: lat, lon: lon, tz: tz) }
         }
         let still = !focusActive
-        if hit { data = d }
+        if hit { data = d; feel(.kaget) }          // kabar dari perangkat lain
         if minutes && still { resetFocus(fBreak) }
         if let c = moved { setCity(c) }
     }

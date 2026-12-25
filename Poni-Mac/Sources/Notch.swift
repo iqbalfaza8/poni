@@ -197,7 +197,7 @@ struct PeekView: View {
             Text(Fmt.date(model.now, "HH.mm")).txt(32, 300).fixedSize()
             VStack(alignment: .leading, spacing: 1) { Text(title).txt(13, 600); Text(sub).txt(12, 400, .mute) }
             Spacer(minLength: 0)
-            if m.has && !model.focusActive { MediaButtons(media: m, size: 13, gap: 4) }
+            if m.has && !model.focusActive { MediaButtons(media: m, size: 13, gap: 4) } else { EyesView(paused: model.resting, zoom: 1.35) }
         }
         .padding(.horizontal, 20)
         .padding(.top, model.notchH)
@@ -316,6 +316,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Fonts.register()
         panel = NotchPanel(contentRect: NSRect(origin: .zero, size: area), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        EyeBrain.shared.window = panel
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isOpaque = false

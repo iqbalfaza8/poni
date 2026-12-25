@@ -250,6 +250,7 @@ struct TaskRow: View {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 440_000_000)
             if let i = model.data.tasks.firstIndex(where: { $0.id == item.id }) { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { model.data.tasks[i].done = to } }
+            if to { model.finished() }
             early = nil
         }
     }
@@ -491,7 +492,7 @@ struct MoneyPage: View {
                 Field(hint: "kopi 15rb, gaji +5jt, bensin 20.000", submit: { s in
                     guard let m = Parse.money(s, now: Date()) else { problem = "Nominalnya belum terbaca. Contoh: kopi 15rb"; return false }
                     problem = ""
-                    withAnimation(.spring(response: 0.35)) { model.data.money.append(m) }
+                    withAnimation(.spring(response: 0.35)) { model.data.money.append(m) }; model.spent(m)
                     return true
                 })
                 Text(problem).txt(12, 400, model.accent).padding(.leading, 12).frame(height: 20)

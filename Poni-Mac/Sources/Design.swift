@@ -229,7 +229,7 @@ struct Field: View {
             .onSubmit {
                 let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if t.isEmpty { return }
-                if submit(t) { text = "" } else if changed == nil { withAnimation(.linear(duration: 0.42)) { shakes += 1 } }     // tidak terbaca: bergetar
+                if submit(t) { text = "" } else if changed == nil { withAnimation(.linear(duration: 0.42)) { shakes += 1 }; AppModel.shared.feel(.curiga) }     // tidak terbaca: bergetar
             }
             .modifier(ShakeEffect(turns: shakes))
     }

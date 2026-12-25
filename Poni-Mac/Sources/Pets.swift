@@ -32,6 +32,29 @@ private func ease(_ v: Double) -> Double { let x = max(0, min(1, v)); return x *
 
 /// Memilih ekspresi dan menghitung posisi mata tiap bingkai.
 final class EyeBrain {
+    static let shared = EyeBrain()
+    /// Jendela notch, untuk mengetahui letak mata di layar.
+    weak var window: NSWindow?
+    /// Mac ditinggal: matanya tertidur.
+    var asleep = false
+    private var slept = false
+    private var pending: (mood: EyeMood, at: Date)?
+    private var movedX = 0.0, turnAt = 0.0, turns = 0, way = 0.0
+    /// Bereaksi pada kejadian di aplikasi. Bila matanya sedang tertutup panel, reaksinya menunggu sampai terlihat.
+    func react(_ m: EyeMood) { pending = (m, Date()) }
+    var waiting: Bool { pending.map { Date().timeIntervalSince($0.at) < 20 } ?? false }
+
+    /// Digoyang cepat membuatnya pusing; dielus dari dekat membuatnya jatuh cinta.
+    private func watch(_ now: Double, _ dx: Double, _ far: Double) {
+        let m = dx - movedX
+        movedX = dx
+        if abs(m) > 8 {
+            let s: Double = m > 0 ? 1 : -1
+            if s != way { turns = now - turnAt < 0.4 ? turns + 1 : 1; turnAt = now; way = s }
+        }
+        if turns >= 6 { turns = 0; f.mood = far < 126 ? .cinta : .pusing; began = now }
+    }
+
     private static let length: [EyeMood: Double] = [.senang: 2.6, .kaget: 1.8, .ngantuk: 6, .cinta: 3.2, .genit: 2.2, .curiga: 3.6, .ngambek: 2.6, .sedih: 3.6, .takjub: 2.6, .pusing: 2.8, .intip: 3.6]
     private var f = EyeFrame()
     private var bag: [EyeMood] = []
@@ -73,18 +96,27 @@ final class EyeBrain {
         }
         return (g, shape)
     }
-    func step(_ now: Double, gazeX: Double, gazeY: Double) -> EyeFrame {
+    /// dx, dy: jarak mouse dari mata dalam titik layar.
+    func step(_ now: Double, dx: Double, dy: Double) -> EyeFrame {
         let dt = last == 0 ? 0 : min(0.2, max(0, now - last))
         last = now
         if next == 0 { next = now + 2.5; blinkAt = now + 1.2 }
+        if let p = pending {
+            if waiting { f.mood = p.mood; began = now }
+            pending = nil
+        }
+        if asleep != slept { slept = asleep; f.mood = asleep ? .ngantuk : .kaget; began = now }      // kembali: terbangun
+        let far = (dx * dx + dy * dy).squareRoot(), near = max(0, 1 - far / 210)
+        watch(now, dx, far)
         if f.mood == .santai && now >= next { f.mood = pick(); began = now }
-        else if f.mood != .santai && now - began > (EyeBrain.length[f.mood] ?? 3) {
+        else if f.mood != .santai && !slept && now - began > (EyeBrain.length[f.mood] ?? 3) {
             f.mood = .santai
             next = now + 3 + Double.random(in: 0...5)
             blinkAt = now + 0.8
         }
         f.clock = now - began
-        var (g, want) = EyeBrain.aim(f.mood, f.clock, gazeX, gazeY)
+        var (g, want) = EyeBrain.aim(f.mood, f.clock, max(-1, min(1, dx / 420)), max(-0.7, min(1, dy / 420)))
+        if f.mood == .santai { g.pup = 1 + 0.14 * near; g.w = 11 + near; g.h = 17 + 1.8 * near }
         if now >= blinkAt && g.bot == 0 && want == 0 && f.mood != .ngantuk {
             if now < blinkAt + 0.13 { g.l = 0.08; g.r = 0.08 }
             else { blinkAt = now + (Double.random(in: 0...1) < 0.2 ? 0.16 : Double.random(in: 1.8...5)) }
@@ -121,10 +153,10 @@ private func star() -> Path {
 }
 
 /// Digambar dalam satuan sendiri, lalu dikecilkan supaya pas di tinggi 24.
-func drawEyes(_ base: GraphicsContext, _ center: CGPoint, _ f: EyeFrame) {
+func drawEyes(_ base: GraphicsContext, _ center: CGPoint, _ f: EyeFrame, _ zoom: Double) {
     var g = base
     g.translateBy(x: center.x, y: center.y)
-    g.scaleBy(x: 0.72, y: 0.72)
+    g.scaleBy(x: 0.72 * zoom, y: 0.72 * zoom)
     var pair = g
     pair.rotate(by: .radians(f.pose.rot))
     drawEye(pair, -1, f)
@@ -211,20 +243,19 @@ private func drawBall(_ g: GraphicsContext, _ s: Double, _ p: EyePose, flat: Boo
 @MainActor
 struct EyesView: View {
     let paused: Bool
-    @State private var brain = EyeBrain()
+    var zoom = 1.0
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { tl in
-            let frame = compute(tl.date)
-            Canvas { g, size in drawEyes(g, CGPoint(x: size.width / 2, y: size.height / 2), frame) }
+        GeometryReader { box in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { tl in
+                let frame = compute(tl.date, box.frame(in: .global))
+                Canvas { g, size in drawEyes(g, CGPoint(x: size.width / 2, y: size.height / 2), frame, zoom) }
+            }
         }
-        .frame(width: 74, height: 26)
+        .frame(width: 74 * zoom, height: 26 * zoom)
         .accessibilityHidden(true)
     }
-    private func compute(_ date: Date) -> EyeFrame {
-        let m = NSEvent.mouseLocation
-        let f = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let x = max(-1, min(1, Double((m.x - f.midX) / (f.width / 2))))
-        let y = max(0, min(1, Double((f.maxY - m.y) / f.height) * 1.4))
-        return brain.step(date.timeIntervalSinceReferenceDate, gazeX: x, gazeY: y)
+    private func compute(_ date: Date, _ box: CGRect) -> EyeFrame {
+        let brain = EyeBrain.shared, m = NSEvent.mouseLocation, w = brain.window?.frame ?? .zero
+        return brain.step(date.timeIntervalSinceReferenceDate, dx: Double(m.x - w.minX - box.midX), dy: Double(w.maxY - box.midY - m.y))
     }
 }

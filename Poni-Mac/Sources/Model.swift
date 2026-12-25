@@ -140,7 +140,7 @@ final class AppModel: ObservableObject {
             let w = min(AppModel.openW - 60, Fonts.width(notice?.text ?? "", 13) + 84)
             return hasNotch ? CGSize(width: max(notchW + 40, w), height: notchH + 36) : CGSize(width: w, height: 40)
         case .peek:
-            return hasNotch ? CGSize(width: max(400, notchW + 120), height: notchH + 62) : CGSize(width: 400, height: 66)
+            return hasNotch ? CGSize(width: max(440, notchW + 120), height: notchH + 62) : CGSize(width: 440, height: 66)
         case .idle:
             if data.rest == "garis" { return hasNotch ? CGSize(width: notchW, height: notchH) : CGSize(width: 96, height: 5) }
             return hasNotch ? CGSize(width: notchW + idleWing * 2, height: notchH) : CGSize(width: 100, height: 26)
@@ -257,6 +257,14 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private var eyesUntil: Date = .distantPast
+    /// Kejadian yang membuat matanya bereaksi.
+    func feel(_ m: EyeMood) {
+        EyeBrain.shared.react(m)
+        if mode != .open { evaluate() }
+    }
+    func finished() { feel(data.tasks.allSatisfy { $0.done } ? .cinta : .senang) }
+    func spent(_ m: MoneyItem) { feel(m.amount > 0 ? .takjub : .kaget) }
     func say(_ icon: String, _ text: String, _ seconds: Double = 4.5) {
         queue.append(Notice(icon: icon, text: text, seconds: seconds))
         evaluate()
@@ -276,12 +284,16 @@ final class AppModel: ObservableObject {
             }
         }
         var next: Mode = .idle
+        // Ada reaksi yang menunggu: matanya ditampilkan sebentar walau notch belum waktunya diam.
+        if EyeBrain.shared.waiting { eyesUntil = Date().addingTimeInterval(4) }
+        let showing = data.rest == "mata" && Date() < eyesUntil
         let quiet = Date().timeIntervalSince(touched)
         let s = slots
         let filled = !(s.left.text.isEmpty && s.middle.text.isEmpty && s.right.text.isEmpty)
         if notice != nil { next = .banner }
         else if hover { next = .peek }
         else if media.playing || focusActive { next = .compact }
+        else if showing { next = .idle }
         else if filled && (data.rest == "tetap" || quiet < Double(data.restSec)) { next = .compact }
         if next != mode || force {
             let opening = next == .peek || next == .banner
@@ -301,9 +313,10 @@ final class AppModel: ObservableObject {
         grabClipboard()
         let away = Away.seconds > 120
         if away != resting { resting = away }
+        EyeBrain.shared.asleep = Away.seconds > 45
         let b = BatteryInfo.read()
         if b != battery {
-            if let old = battery, let new = b, old.charging != new.charging { say("baterai", (new.charging ? "Mengisi daya, " : "Memakai baterai, ") + "\(new.percent)%") }
+            if let old = battery, let new = b, old.charging != new.charging { say("baterai", (new.charging ? "Mengisi daya, " : "Memakai baterai, ") + "\(new.percent)%"); feel(new.charging ? .senang : .sedih) }
             battery = b
         }
         // Bertanya ke pemutar musik cukup sesekali; perubahan lagu dikabarkan sendiri oleh aplikasinya.
@@ -388,6 +401,7 @@ final class AppModel: ObservableObject {
         if !rest && !custom { data.sessions[Fmt.key(now), default: 0] += 1 }
         resetFocus(!rest && !custom)
         if !rest && data.scene { won = Date() }
+        if !rest { feel(.cinta) }
         say(rest ? "timer" : "tugas", rest ? "Istirahat selesai, siap fokus lagi?" : "Waktu habis. Saatnya istirahat sebentar", 10)
         ding()
     }
@@ -401,8 +415,9 @@ final class AppModel: ObservableObject {
         let old = waterToday
         data.water[Fmt.key(Date())] = max(0, old + ml)
         if old < data.waterGoal && waterToday >= data.waterGoal && data.scene { won = Date() }
+        if ml > 0 { feel(old < data.waterGoal && waterToday >= data.waterGoal ? .takjub : .senang) }
     }
-    func addTask(_ s: String, day: Date? = nil) { let t = Parse.task(s, day: day, now: Date()); withAnimation(.spring(response: 0.35)) { data.tasks.insert(t, at: 0) } }
+    func addTask(_ s: String, day: Date? = nil) { let t = Parse.task(s, day: day, now: Date()); withAnimation(.spring(response: 0.35)) { data.tasks.insert(t, at: 0) }; feel(.genit) }
 
     private func grabClipboard() {
         let p = NSPasteboard.general
@@ -470,6 +485,7 @@ final class AppModel: ObservableObject {
         if forced != nil || Parse.match(s, #"\d\s*(rb|ribu|jt|juta)\b"#) != nil {
             guard let m = Parse.money(forced?[1] ?? s, now: Date()) else { return (false, "Nominalnya belum terbaca. Contoh: catat kopi 15rb") }
             data.money.append(m)
+            spent(m)
             return (true, "Tercatat: " + m.text + " " + Fmt.rp(m.amount))
         }
         return addTaskReply(s)

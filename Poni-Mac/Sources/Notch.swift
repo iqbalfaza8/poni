@@ -169,11 +169,11 @@ struct RestView: View {
             HStack(spacing: 0) {
                 Text(Fmt.date(model.now, "HH.mm")).txt(13, 600, .mute).frame(width: model.idleWing)
                 Spacer(minLength: 0)
-                IdleView(model: model, width: model.idleWing - 10).frame(width: model.idleWing).clipped()
+                EyesView(paused: model.resting).frame(width: model.idleWing).clipped()
             }
             .frame(width: model.size.width, height: model.size.height)
         } else {
-            IdleView(model: model, width: 120).frame(width: model.size.width, height: model.size.height)
+            EyesView(paused: model.resting).frame(width: model.size.width, height: model.size.height)
         }
     }
 }

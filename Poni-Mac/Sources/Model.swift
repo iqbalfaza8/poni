@@ -59,7 +59,6 @@ final class AppModel: ObservableObject {
     @Published var weatherError = false
     @Published var battery: BatteryInfo?
     @Published var clips: [String] = []
-    @Published var randomAnim = "kucing"
     @Published var resting = false            // komputer ditinggal: animasi berhenti
     @Published var awake = false
     @Published var won = Date.distantPast      // sesi fokus selesai atau target air tercapai
@@ -91,8 +90,6 @@ final class AppModel: ObservableObject {
     private var noticeTask: Task<Void, Never>?
     private var bag = Set<AnyCancellable>()
     private var clipCount = NSPasteboard.general.changeCount
-    private var animAt = Date.distantPast
-    private var animBag: [String] = []
     private var activity: NSObjectProtocol?
     private let bell = NSSound(named: "Glass")
 
@@ -146,7 +143,7 @@ final class AppModel: ObservableObject {
             return hasNotch ? CGSize(width: max(400, notchW + 120), height: notchH + 62) : CGSize(width: 400, height: 66)
         case .idle:
             if data.rest == "garis" { return hasNotch ? CGSize(width: notchW, height: notchH) : CGSize(width: 96, height: 5) }
-            return hasNotch ? CGSize(width: notchW + idleWing * 2, height: notchH) : CGSize(width: data.rest == "mata" ? 100 : 144, height: 26)
+            return hasNotch ? CGSize(width: notchW + idleWing * 2, height: notchH) : CGSize(width: 100, height: 26)
         case .compact:
             if hasNotch { return CGSize(width: notchW + wing * 2, height: notchH) }
             let s = slots
@@ -312,13 +309,6 @@ final class AppModel: ObservableObject {
         // Bertanya ke pemutar musik cukup sesekali; perubahan lagu dikabarkan sendiri oleh aplikasinya.
         if Int(now.timeIntervalSince1970) % 5 == 0 && (media.has || mode == .open) { media.refresh() }
         if mode == .open || data.slotL == "cuaca" || data.slotC == "cuaca" || data.slotR == "cuaca" { loadWeather() }
-        if data.rest == "animasi" && data.anim == "acak" && now.timeIntervalSince(animAt) > 18 {
-            animAt = now
-            // Seperti kartu yang dikocok: semua animasi kebagian tampil sebelum ada yang berulang. Mata muncul lebih sering.
-            if animBag.isEmpty { animBag = (Idle.anims.map { $0.id }.filter { $0 != "acak" } + ["mata", "mata", "mata", "mata"]).shuffled() }
-            if animBag.last == randomAnim && animBag.count > 1 { animBag.swapAt(0, animBag.count - 1) }
-            randomAnim = animBag.popLast() ?? "mata"
-        }
         evaluate()
     }
 

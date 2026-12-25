@@ -43,11 +43,8 @@ struct AppData: Codable {
     var slotL = ""
     var slotC = "jam"
     var slotR = ""
-    var rest = "animasi"   // animasi, mata, garis, tetap
+    var rest = "mata"      // mata, garis, tetap
     var restSec = 20
-    var anim = "acak"
-    var eyeStyle = "kapsul"
-    var eyeAccent = false
     var hidden: [String] = []
     var tasks: [TodoItem] = []
     var money: [MoneyItem] = []
@@ -79,10 +76,8 @@ struct AppData: Codable {
         slotC = get(.slotC, slotC)
         slotR = get(.slotR, slotR)
         rest = get(.rest, rest)
+        if rest == "animasi" { rest = "mata" }      // pilihan dari versi lama
         restSec = get(.restSec, restSec)
-        anim = get(.anim, anim)
-        eyeStyle = get(.eyeStyle, eyeStyle)
-        eyeAccent = get(.eyeAccent, eyeAccent)
         hidden = get(.hidden, hidden)
         tasks = get(.tasks, tasks)
         money = get(.money, money)

@@ -881,7 +881,6 @@ struct IdlePage: View {
             HStack { Text("Setelah didiamkan").txt(13); Spacer(); group(Idle.rests, model.data.rest) { model.data.rest = $0 } }.frame(height: 37)
             Hair()
             if model.data.rest != "tetap" { Stepper2(label: "Berubah setelah", unit: "dtk", step: 5, range: 5...300, value: $model.data.restSec) }
-            if model.data.rest == "mata" { eyesRow } else if model.data.rest == "animasi" { animRow }
         }
         .animation(.easeOut(duration: 0.2), value: model.data.rest)
     }
@@ -921,32 +920,6 @@ struct IdlePage: View {
         HStack(spacing: 0) { ForEach(l) { o in Choice(title: o.name, on: o.id == now) { withAnimation { set(o.id) } } } }
             .padding(2)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.card))
-    }
-    private var pill: some View { IdleView(model: model, width: 96).frame(width: 104, height: 28).background(Capsule().fill(Color.black)).clipShape(Capsule()) }
-    private var animRow: some View {
-        HStack { pill; Spacer(minLength: 6); group(Idle.anims, model.data.anim) { model.data.anim = $0 } }.frame(height: 42)
-    }
-    private var eyesRow: some View {
-        HStack(spacing: 12) {
-            pill
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                ForEach(Idle.eyes) { o in
-                    let on = o.id == model.data.eyeStyle
-                    let c: Color = model.data.eyeAccent ? model.accent : (on ? .ink : .mute)
-                    Button(action: { withAnimation { model.data.eyeStyle = o.id } }) {
-                        Canvas { g, size in drawEyes(g, CGPoint(x: size.width / 2, y: size.height / 2), o.id, c, EyePose()) }.frame(width: 44, height: 26)
-                    }
-                    .buttonStyle(SoftButton(fill: on ? .cardHi : .clear, radius: 7))
-                    .help(o.name)
-                    .accessibilityLabel("Mata " + o.name)
-                }
-            }
-            .padding(2)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.card))
-            SwitchRow(label: "Aksen", accent: model.accent, on: model.data.eyeAccent) { model.data.eyeAccent = $0 }.frame(width: 84)
-        }
-        .frame(height: 42)
     }
 }
 
